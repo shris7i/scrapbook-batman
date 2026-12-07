@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gotham Knight: City Patrol</title>
+    <!-- Tailwind CSS for sleek UI overlays and responsive layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Comic / Neo-Noir Aesthetic -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bat-gold: #facc15;
+            --bat-gold-glow: rgba(250, 204, 21, 0.5);
+            --gotham-dark: #050811;
+            --gotham-blue: #0f172a;
+            --joker-purple: #a855f7;
+            --toxic-green: #22c55e;
+            --danger-red: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--gotham-dark);
+            font-family: 'Chakra Petch', sans-serif;
+            color: #f8fafc;
+            overflow: hidden;
+        }
+
+        .font-comic {
+            font-family: 'Bangers', cursive;
+            letter-spacing: 0.06em;
+        }
+
+        /* Neo-Noir Glass & Comic Borders */
+        .bat-panel {
+            background: rgba(10, 15, 30, 0.9);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(250, 204, 21, 0.35);
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.85), inset 0 0 15px rgba(250, 204, 21, 0.08);
+        }
+
+        .bat-btn {
+            background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+            color: #090d16;
+            font-weight: 700;
+            border: 2px solid #fef08a;
+            box-shadow: 0 4px 15px rgba(250, 204, 21, 0.4), inset 0 -2px 0 rgba(0,0,0,0.25);
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .bat-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 6px 22px rgba(250, 204, 21, 0.65);
+            background: linear-gradient(135deg, #fef08a 0%, #facc15 100%);
+        }
+
+        .bat-btn:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .touch-btn {
+            background: rgba(15, 23, 42, 0.82);
+            border: 2px solid rgba(250, 204, 21, 0.55);
+            color: #facc15;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 14px rgba(0,0,0,0.75);
+            transition: transform 0.08s, background-color 0.08s;
+            cursor: pointer;
+        }
+
+        .touch-btn:active, .touch-btn.active {
+            background: rgba(250, 204, 21, 0.38);
+            border-color: #fef08a;
+            transform: scale(0.92);
+        }
+
+        .overdrive-ready {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.45), rgba(250, 204, 21, 0.45));
+            border-color: #38bdf8;
+            color: #ffffff;
+            animation: pulseGlow 1.2s infinite ease-in-out;
+        }
+
+        /* Portrait Orientation Warning on Mobile Devices */
+        #rotateOverlay {
+            display: none;
+        }
+        @media screen and (max-width: 767px) and (orientation: portrait) {
+            #rotateOverlay {
+                display: flex;
+            }
+        }
+
+        /* Subtle Scanline Overlay for Bat-Computer HUD feel */
+        .scanlines {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.16) 50%,
+                rgba(0,0,0,0.16)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.6)); }
+            50% { filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.95)); }
+        }
+
+        .bat-glow {
+            animation: pulseGlow 2.5s infinite ease-in-out;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden select-none">
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Subtle Bat-Computer Scanline Overlay -->
+    <div class="scanlines fixed inset-0 z-10"></div>
+
+    <!-- PORTRAIT MOBILE ROTATE OVERLAY -->
+    <div id="rotateOverlay" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex-col items-center justify-center p-6 text-center">
+        <div class="w-20 h-20 rounded-2xl border-2 border-yellow-400 bg-yellow-400/10 flex items-center justify-center mb-5 animate-bounce">
+            <svg class="w-10 h-10 text-yellow-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2" transform="rotate(90 12 12)"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 4l4 4-4 4"/>
+            </svg>
+        </div>
+        <h2 class="font-comic text-4xl text-yellow-400 tracking-wider mb-2">ROTATE TO LANDSCAPE</h2>
+        <p class="text-slate-300 text-sm max-w-xs leading-relaxed mb-4">
+            Bat-Computer tactical display requires horizontal landscape mode for dual-thumb mobile controls.
+        </p>
+        <div class="text-xs uppercase tracking-widest text-sky-400 font-bold">Turn your phone sideways to deploy</div>
+    </div>
+
+    <!-- TOP BAT-COMPUTER HUD (Visible during active gameplay) -->
+    <header id="hud" class="hidden fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex items-center justify-between gap-2 pointer-events-none">
+        
+        <!-- Left: Bat-Armor Health & Equipped Suit -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="bat-panel rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-yellow-400/10 border border-yellow-400/40 flex items-center justify-center bat-glow shrink-0">
+                    <svg viewBox="0 0 100 60" class="w-6 h-4 sm:w-7 sm:h-5 fill-yellow-400">
+                        <path d="M50 12 C46 12 44 4 42 4 C40 4 39 14 35 16 C26 19 14 10 4 4 C8 20 14 28 22 32 C16 36 14 44 14 44 C24 40 32 42 38 48 C43 44 47 52 50 56 C53 52 57 44 62 48 C68 42 76 40 86 44 C86 44 84 36 78 32 C86 28 92 20 96 4 C86 10 74 19 65 16 C61 14 60 4 58 4 C56 4 54 12 50 12 Z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <span id="hudSuitName" class="text-[10px] sm:text-[11px] uppercase tracking-wider text-yellow-400 font-bold">CLASSIC KNIGHT</span>
+                        <span id="comboBadge" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-yellow-400 text-slate-950 font-extrabold">2x</span>
+                    </div>
+                    <!-- Dynamic Armor Bars -->
+                    <div id="healthBars" class="flex gap-1 mt-1"></div>
+                </div>
+            </div>
+
+            <!-- City & Objective Tracker -->
+            <div class="bat-panel rounded-xl px-3 py-1.5 hidden sm:block">
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] uppercase tracking-widest text-sky-400 font-bold" id="sectorTitleHud">GOTHAM CITY</span>
+                    <span id="nightmareTag" class="hidden text-[9px] px-1.5 py-0.2 rounded bg-red-500/30 border border-red-500 text-red-300 font-bold uppercase">NIGHTMARE+</span>
+                </div>
+                <div class="text-xs font-semibold text-slate-100 flex items-center gap-1.5 mt-0.5">
+                    <span id="objectiveIcon">💣</span>
+                    <span id="objectiveText">Disarm Joker Bombs: 0 / 3</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center: City Liberation Progress & Compact Mobile Objective -->
+        <div class="bat-panel rounded-xl px-3 py-1.5 flex flex-col items-center min-w-[130px] sm:min-w-[175px]">
+            <div class="flex items-center justify-between w-full text-[10px] font-bold tracking-wider">
+                <span id="mobileCityTag" class="text-yellow-300">GOTHAM</span>
+                <span id="threatPercent" class="text-red-400">THREAT 100%</span>
+            </div>
+            <div class="w-full h-1.5 sm:h-2 bg-slate-800 rounded-full overflow-hidden mt-1 border border-slate-700">
+                <div id="threatBar" class="h-full bg-gradient-to-r from-yellow-400 via-orange-500 to-red-600 transition-all duration-300" style="width: 100%;"></div>
+            </div>
+            <div id="mobileObjectiveText" class="sm:hidden text-[10px] text-slate-200 font-semibold mt-0.5 truncate max-w-[150px]">
+                Bombs: 0/3
+            </div>
+        </div>
+
+        <!-- Right: Score, Cities Map, Theater Mode & Audio Toggle -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <div class="bat-panel rounded-xl px-2.5 py-1 sm:px-3 sm:py-1.5 text-right hidden md:block">
+                <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Score</div>
+                <div id="scoreDisplay" class="text-base sm:text-lg font-bold text-yellow-400 leading-none">0000</div>
+            </div>
+
+            <button id="openMapHudBtn" title="Bat-Computer World Map & Armors" class="bat-panel rounded-xl px-2.5 py-2 text-xs font-bold text-yellow-400 hover:bg-yellow-400/15 transition cursor-pointer flex items-center gap-1">
+                <span>🗺️</span>
+                <span class="hidden sm:inline">CITIES</span>
+            </button>
+
+            <button id="theaterBtn" title="Toggle Theater Mode (Raise Controls Above Bottom Bar)" class="bat-panel rounded-xl px-2.5 py-2 text-xs font-bold text-sky-400 hover:bg-sky-400/15 transition cursor-pointer flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/>
+                </svg>
+                <span id="theaterLabel" class="hidden lg:inline">THEATER</span>
+            </button>
+
+            <button id="muteBtn" title="Toggle Bat-Audio" class="bat-panel rounded-xl p-2 text-yellow-400 hover:bg-yellow-400/10 transition cursor-pointer">
+                <svg id="soundOnIcon" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                </svg>
+                <svg id="soundOffIcon" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ALWAYS-VISIBLE TWO-THUMB TOUCH CONTROLS (Positioned safely above bottom overlay) -->
+    <div id="touchControls" class="hidden fixed left-3 right-3 z-20 flex items-end justify-between pointer-events-none transition-all duration-200" style="bottom: 120px;">
+        <!-- Left Thumb: Move Left / Right -->
+        <div class="flex gap-2.5 sm:gap-3 pointer-events-auto">
+            <button id="btnLeft" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-xl sm:text-2xl font-bold" aria-label="Move Left">
+                ◀
+            </button>
+            <button id="btnRight" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-xl sm:text-2xl font-bold" aria-label="Move Right">
+                ▶
+            </button>
+        </div>
+
+        <!-- Right Thumb: Drop, Overdrive Ultimate, Batarang, Jump/Glide -->
+        <div class="flex gap-2 sm:gap-2.5 items-end pointer-events-auto">
+            <button id="btnDrop" class="touch-btn w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex flex-col items-center justify-center text-xs font-bold p-1.5" aria-label="Drop Down">
+                <span class="text-sm sm:text-base leading-none">▼</span>
+                <span class="text-[8px] uppercase mt-0.5">Drop</span>
+            </button>
+
+            <button id="btnOverdrive" class="touch-btn w-13 h-13 sm:w-15 sm:h-15 rounded-2xl flex flex-col items-center justify-center relative overflow-hidden p-1.5" aria-label="Armor Overdrive Ultimate">
+                <span class="text-base sm:text-lg leading-none">⚡</span>
+                <span id="overdriveLabel" class="text-[8px] uppercase font-extrabold mt-0.5">0%</span>
+            </button>
+
+            <button id="btnThrow" class="touch-btn w-15 h-15 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center border-yellow-400 bg-yellow-400/20 p-1.5" aria-label="Throw Batarang">
+                <svg viewBox="0 0 64 28" class="w-7 h-3.5 sm:w-8 sm:h-4 fill-yellow-400">
+                    <path d="M32 6 L26 2 L18 8 L2 4 L12 18 L24 16 L32 24 L40 16 L52 18 L62 4 L46 8 L38 2 Z"/>
+                </svg>
+                <span class="text-[8px] sm:text-[9px] uppercase font-extrabold mt-1">Attack</span>
+            </button>
+
+            <button id="btnJump" class="touch-btn w-15 h-15 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center p-1.5" aria-label="Jump and Glide">
+                <span class="text-lg sm:text-xl leading-none">▲</span>
+                <span class="text-[8px] sm:text-[9px] uppercase font-bold mt-0.5">Jump</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- START SCREEN OVERLAY -->
+    <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+        <div class="bat-panel rounded-3xl max-w-2xl w-full p-5 sm:p-7 text-center relative overflow-hidden my-auto">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-transparent via-yellow-400 to-transparent"></div>
+
+            <div class="mx-auto w-20 h-14 rounded-full bg-yellow-400/15 border-2 border-yellow-400/50 flex items-center justify-center mb-2 bat-glow">
+                <svg viewBox="0 0 100 60" class="w-16 h-10 fill-yellow-400">
+                    <path d="M50 12 C46 12 44 4 42 4 C40 4 39 14 35 16 C26 19 14 10 4 4 C8 20 14 28 22 32 C16 36 14 44 14 44 C24 40 32 42 38 48 C43 44 47 52 50 56 C53 52 57 44 62 48 C68 42 76 40 86 44 C86 44 84 36 78 32 C86 28 92 20 96 4 C86 10 74 19 65 16 C61 14 60 4 58 4 C56 4 54 12 50 12 Z"/>
+                </svg>
+            </div>
+
+            <div class="text-[11px] uppercase tracking-[0.25em] text-yellow-400 font-bold">WayneTech Global Defense Network</div>
+            <h1 class="font-comic text-4xl sm:text-5xl text-white tracking-wider drop-shadow-[0_4px_12px_rgba(250,204,21,0.35)]">
+                DARK KNIGHT: 3 CITIES PATROL
+            </h1>
+
+            <p class="text-slate-300 text-xs sm:text-sm max-w-lg mx-auto mt-1 mb-4">
+                Patrol <strong class="text-yellow-400">Gotham City</strong>, <strong class="text-amber-400">Metropolis</strong>, and <strong class="text-emerald-400">Blüdhaven</strong>. Complete 3 objectives in each city to summon the Boss, unlock 3 legendary Bat-Armors, and activate the Justice League Protocol!
+            </p>
+
+            <!-- 3 Cities Preview Strip -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-4 text-left text-[11px] sm:text-xs">
+                <div class="bg-slate-900/90 p-2.5 rounded-xl border border-yellow-400/30">
+                    <span class="text-yellow-400 font-bold block">1. GOTHAM CITY</span>
+                    <span class="text-slate-400 block text-[10px] sm:text-xs">Disarm Joker Bombs & Blimp</span>
+                    <span class="text-sky-400 font-semibold text-[10px] mt-1 block">Unlocks: Hellbat Sonar Suit</span>
+                </div>
+                <div class="bg-slate-900/90 p-2.5 rounded-xl border border-amber-400/30">
+                    <span class="text-amber-400 font-bold block">2. METROPOLIS</span>
+                    <span class="text-slate-400 block text-[10px] sm:text-xs">Save Citizens & LexCorp Mech</span>
+                    <span class="text-amber-300 font-semibold text-[10px] mt-1 block">Unlocks: Justice Buster Suit</span>
+                </div>
+                <div class="bg-slate-900/90 p-2.5 rounded-xl border border-emerald-400/30">
+                    <span class="text-emerald-400 font-bold block">3. BLÜDHAVEN</span>
+                    <span class="text-slate-400 block text-[10px] sm:text-xs">Smash Crates & Crime Titan</span>
+                    <span class="text-emerald-300 font-semibold text-[10px] mt-1 block">Unlocks: Night-Stealth Suit</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button id="startBtn" class="bat-btn px-8 py-3 rounded-2xl text-lg sm:text-xl font-comic tracking-wider uppercase">
+                    OPEN BAT-COMPUTER MAP
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BAT-COMPUTER WORLD MAP & ARMORY MODAL -->
+    <div id="cityMapModal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-2 sm:p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
+        <div class="bat-panel rounded-3xl max-w-4xl w-full p-4 sm:p-6 text-left my-auto">
+            <!-- Header Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3 mb-4">
+                <div>
+                    <div class="text-[10px] uppercase tracking-widest text-sky-400 font-bold">Bat-Computer Tactical Satellite</div>
+                    <h2 class="font-comic text-2xl sm:text-4xl text-white tracking-wide">SELECT CITY & EQUIP BAT-ARMOR</h2>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <div class="text-[10px] uppercase text-slate-400">Cities Saved</div>
+                        <div id="mapCitiesSaved" class="font-bold text-emerald-400 text-sm sm:text-base">0 / 3</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] uppercase text-slate-400">Total Score</div>
+                        <div id="mapTotalScore" class="font-bold text-yellow-400 text-sm sm:text-base">0000</div>
+                    </div>
+                    <button id="closeMapBtn" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 cursor-pointer">
+                        RESUME
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3 Cities Grid -->
+            <div class="text-xs uppercase tracking-wider text-yellow-400 font-bold mb-2">1. Choose City Mission</div>
+            <div id="cityCardsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4"></div>
+
+            <!-- Endgame Special Modes Banner (Unlocks once all 3 cities are saved!) -->
+            <div id="endgameBanner" class="hidden mb-4 p-3 rounded-2xl bg-gradient-to-r from-sky-950/90 via-indigo-950/90 to-purple-950/90 border border-sky-400/50 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="text-[10px] uppercase tracking-widest text-sky-300 font-bold">★ JUSTICE LEAGUE PROTOCOL ACTIVE ★</div>
+                    <div class="text-xs sm:text-sm text-white font-semibold">
+                        All 3 Cities Liberated & All Armors Unlocked! Toggle <span class="text-red-400 font-bold">Nightmare+ Mode</span> or launch <span class="text-yellow-400 font-bold">3-Boss Gauntlet</span>!
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button id="toggleNightmareBtn" class="px-3 py-2 rounded-xl text-xs font-bold border border-red-400/60 bg-red-500/20 text-red-200 hover:bg-red-500/35 cursor-pointer">
+                        NIGHTMARE+: OFF
+                    </button>
+                    <button id="bossRushBtn" class="bat-btn px-3.5 py-2 rounded-xl text-xs uppercase">
+                        🔥 BOSS RUSH
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 Suits Armory Selector -->
+            <div class="text-xs uppercase tracking-wider text-sky-400 font-bold mb-2">2. Bat-Cave Armory (Equip Unlocked Suit)</div>
+            <div id="armorCardsContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- CITY LIBERATED / ARMOR UNLOCKED MODAL -->
+    <div id="sectorModal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div class="bat-panel rounded-3xl max-w-md w-full p-5 sm:p-7 text-center">
+            <div id="modalBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-emerald-400/20 text-emerald-300 border border-emerald-400/40 mb-2">
+                CITY LIBERATED!
+            </div>
+            <h2 id="modalTitle" class="font-comic text-3xl sm:text-4xl text-white mb-2">
+                GOTHAM CITY SAVED!
+            </h2>
+            <p id="modalDesc" class="text-slate-300 text-xs sm:text-sm mb-4 leading-relaxed">
+                Joker's airship is down! You unlocked a new signature Bat-Armor in the Batcave Armory.
+            </p>
+            <div id="unlockedArmorBox" class="bg-yellow-400/10 border border-yellow-400/40 rounded-2xl p-3 mb-5">
+                <div class="text-[10px] uppercase tracking-widest text-yellow-400 font-bold">NEW ARMOR UNLOCKED</div>
+                <div id="unlockedArmorName" class="font-comic text-2xl text-white mt-0.5">HELLBAT SONAR SUIT</div>
+                <div id="unlockedArmorPerk" class="text-xs text-sky-300 mt-0.5">Double Jump + Triple Spread Batarangs!</div>
+            </div>
+            <button id="nextSectorBtn" class="bat-btn w-full py-3 rounded-xl font-comic text-xl tracking-wider uppercase">
+                RETURN TO WORLD MAP
+            </button>
+        </div>
+    </div>
+
+    <!-- GAME OVER / WORLD SAVED MODAL -->
+    <div id="endModal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div class="bat-panel rounded-3xl max-w-md w-full p-5 sm:p-7 text-center">
+            <div id="endBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-yellow-400/20 text-yellow-400 border border-yellow-400/40 mb-2">
+                MISSION COMPLETE
+            </div>
+            <h2 id="endTitle" class="font-comic text-3xl sm:text-5xl text-yellow-400 mb-2 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]">
+                ALL 3 CITIES SAVED!
+            </h2>
+            <p id="endDesc" class="text-slate-300 text-xs sm:text-sm mb-4">
+                Gotham, Metropolis, and Blüdhaven are liberated! You have unlocked all 3 Bat-Armors, Nightmare+ Difficulty, and Boss Rush Mode.
+            </p>
+            <div class="bg-slate-900/90 rounded-2xl p-3 mb-5 border border-slate-800 grid grid-cols-2 gap-3">
+                <div>
+                    <div class="text-[10px] uppercase text-slate-400 font-bold">Total Score</div>
+                    <div id="finalScore" class="font-bold text-yellow-400 text-xl sm:text-2xl">0</div>
+                </div>
+                <div>
+                    <div class="text-[10px] uppercase text-slate-400 font-bold">Hero Rank</div>
+                    <div id="heroRank" class="font-bold text-sky-400 text-xl sm:text-2xl">JUSTICE KNIGHT</div>
+                </div>
+            </div>
+            <button id="replayBtn" class="bat-btn w-full py-3 rounded-xl font-comic text-xl tracking-wider uppercase">
+                OPEN WORLD MAP & ENDGAME
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * GOTHAM KNIGHT: CITY PATROL
+         * True Delta-Time (dt in seconds, clamped to <= 0.05s) + Fast Movement & Oval Boss
+         * ============================================================================
+         */
+
+        // --- 1. BAT-COMPUTER SYNTHESIZED AUDIO ENGINE ---
+        class BatAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.bgmInterval = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playTone(freq, type, duration, vol = 0.14, slideFreq = null) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    if (slideFreq) {
+                        osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {}
+            }
+
+            playBatarang() {
+                this.playTone(920, 'triangle', 0.11, 0.12, 340);
+                this.playTone(1900, 'sine', 0.07, 0.06, 1250);
+            }
+
+            playJump(isGlide = false) {
+                if (isGlide) {
+                    this.playTone(190, 'sine', 0.24, 0.08, 100);
+                } else {
+                    this.playTone(160, 'triangle', 0.15, 0.12, 380);
+                }
+            }
+
+            playOverdrive() {
+                this.playTone(220, 'sawtooth', 0.45, 0.2, 880);
+                setTimeout(() => this.playTone(440, 'square', 0.4, 0.18, 110), 120);
+            }
+
+            playHit() {
+                this.playTone(145, 'sawtooth', 0.13, 0.16, 55);
+            }
+
+            playDisarmOrRescue() {
+                this.playTone(523.25, 'sine', 0.12, 0.14);
+                setTimeout(() => this.playTone(659.25, 'sine', 0.12, 0.14), 70);
+                setTimeout(() => this.playTone(783.99, 'triangle', 0.22, 0.16), 140);
+            }
+
+            playBossAlert() {
+                this.playTone(180, 'sawtooth', 0.25, 0.22, 110);
+                setTimeout(() => this.playTone(150, 'sawtooth', 0.35, 0.22, 85), 220);
+            }
+
+            playDamage() {
+                this.playTone(110, 'sawtooth', 0.26, 0.22, 42);
+            }
+
+            playExplosion() {
+                this.playTone(90, 'square', 0.35, 0.2, 28);
+            }
+
+            startAmbientPulse() {
+                if (this.bgmInterval) clearInterval(this.bgmInterval);
+                let step = 0;
+                const notes = [65.41, 65.41, 77.78, 65.41, 98.00, 92.50, 77.78, 58.27];
+                this.bgmInterval = setInterval(() => {
+                    if (!this.muted && this.ctx && gameState.status === 'PLAYING') {
+                        const freq = notes[step % notes.length];
+                        this.playTone(freq, 'triangle', 0.36, 0.05, freq * 0.96);
+                        step++;
+                    }
+                }, 420);
+            }
+        }
+
+        const audio = new BatAudio();
+
+        // --- 2. CANVAS SETUP, THEATER MODE & RESPONSIVE SCALING ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+
+        // Real-time (per-second) physics constants so 60Hz, 120Hz, 144Hz, and tablets run at identical 1.0x speed
+        const WORLD_WIDTH = 2900;
+        const GRAVITY_PX_S2 = 2250;
+        const GLIDE_GRAVITY_PX_S2 = 540;
+        const MAX_FALL_SPEED_PX_S = 920;
+        const GLIDE_MAX_FALL_PX_S = 145;
+        const JUMP_IMPULSE_PX_S = 780;
+        const DOUBLE_JUMP_IMPULSE_PX_S = 720;
+
+        const ARMORS = [
+            {
+                id: 'CLASSIC',
+                name: 'Classic Knight',
+                unlockCityId: null,
+                unlockHint: 'Default Tactical Suit',
+                perkText: 'Fast sprint & classic Batarangs',
+                primaryColor: '#1e293b',
+                capeColor: '#070b14',
+                accentColor: '#facc15',
+                eyeColor: '#ffffff',
+                maxHp: 5,
+                speedPxS: 440,
+                maxJumps: 1,
+                fireCooldownS: 0.22,
+                batarangStyle: 'SINGLE'
+            },
+            {
+                id: 'HELLBAT',
+                name: 'Hellbat Sonar',
+                unlockCityId: 'GOTHAM',
+                unlockHint: 'Save Gotham City',
+                perkText: 'Double Jump + 3-Way Spread Batarangs',
+                primaryColor: '#18181b',
+                capeColor: '#450a0a',
+                accentColor: '#ef4444',
+                eyeColor: '#ef4444',
+                maxHp: 5,
+                speedPxS: 475,
+                maxJumps: 2,
+                fireCooldownS: 0.20,
+                batarangStyle: 'TRIPLE'
+            },
+            {
+                id: 'JUSTICE_BUSTER',
+                name: 'Justice Buster',
+                unlockCityId: 'METROPOLIS',
+                unlockHint: 'Save Metropolis',
+                perkText: '+2 Armor Bars & Heavy Piercing Shockwaves',
+                primaryColor: '#92400e',
+                capeColor: '#1e1b4b',
+                accentColor: '#fde047',
+                eyeColor: '#38bdf8',
+                maxHp: 7,
+                speedPxS: 415,
+                maxJumps: 1,
+                fireCooldownS: 0.24,
+                batarangStyle: 'HEAVY'
+            },
+            {
+                id: 'NIGHT_STEALTH',
+                name: 'Night-Stealth Cyber',
+                unlockCityId: 'BLUDHAVEN',
+                unlockHint: 'Save Blüdhaven',
+                perkText: 'Hyper Speed + Rapid Electric Batarangs',
+                primaryColor: '#064e3b',
+                capeColor: '#022c22',
+                accentColor: '#34d399',
+                eyeColor: '#6ee7b7',
+                maxHp: 6,
+                speedPxS: 545,
+                maxJumps: 2,
+                fireCooldownS: 0.12,
+                batarangStyle: 'RAPID'
+            }
+        ];
+
+        const CITIES = [
+            {
+                id: 'GOTHAM',
+                index: 0,
+                name: 'GOTHAM CITY',
+                subtitle: 'Midnight Neo-Noir Rooftops',
+                skyTop: '#040711',
+                skyBottom: '#101d3b',
+                accent: '#facc15',
+                windowColor: 'rgba(250, 204, 21, 0.16)',
+                weather: 'RAIN',
+                objectiveType: 'BOMBS',
+                objectiveLabel: 'Disarm Joker Bombs',
+                icon: '💣',
+                totalTargets: 3,
+                bossName: "Joker's Armored Blimp",
+                unlockArmorId: 'HELLBAT',
+                desc: 'Disarm 3 Joker explosives across Gothic towers, then shoot down Joker’s Blimp!'
+            },
+            {
+                id: 'METROPOLIS',
+                index: 1,
+                name: 'METROPOLIS',
+                subtitle: 'Golden Twilight Skyscrapers',
+                skyTop: '#1c1024',
+                skyBottom: '#7c2d12',
+                accent: '#38bdf8',
+                windowColor: 'rgba(56, 189, 248, 0.24)',
+                weather: 'EMBER',
+                objectiveType: 'CIVILIANS',
+                objectiveLabel: 'Rescue Citizens',
+                icon: '🆘',
+                totalTargets: 3,
+                bossName: 'LexCorp War Mech',
+                unlockArmorId: 'JUSTICE_BUSTER',
+                desc: 'Save 3 trapped citizens from LexCorp security bots & energy grids, then defeat the LexCorp Mech!'
+            },
+            {
+                id: 'BLUDHAVEN',
+                index: 2,
+                name: 'BLÜDHAVEN',
+                subtitle: 'Neon Toxic Harbor Docks',
+                skyTop: '#031214',
+                skyBottom: '#064e3b',
+                accent: '#34d399',
+                windowColor: 'rgba(52, 211, 153, 0.22)',
+                weather: 'TOXIC_MIST',
+                objectiveType: 'CRATES',
+                objectiveLabel: 'Destroy Weapons',
+                icon: '☣️',
+                totalTargets: 3,
+                bossName: 'Blockbuster Cyber-Titan',
+                unlockArmorId: 'NIGHT_STEALTH',
+                desc: 'Destroy 3 illegal weapon caches at the neon docks, then defeat the Cyber-Titan!'
+            }
+        ];
+
+        const gameState = {
+            status: 'MENU', // MENU, MAP, PLAYING, CITY_CLEAR, GAME_OVER, WORLD_SAVED
+            cityIndex: 0,
+            mode: 'CAMPAIGN', // CAMPAIGN or BOSS_RUSH
+            theaterMode: true,
+            nightmareMode: false,
+            bossRushStage: 0,
+            bossSummoned: false,
+            savedCities: { GOTHAM: false, METROPOLIS: false, BLUDHAVEN: false },
+            unlockedArmors: ['CLASSIC'],
+            equippedArmorId: 'CLASSIC',
+            score: 0,
+            combo: 1,
+            comboTimerS: 0,
+            overdriveCharge: 0,
+            threatLevel: 100,
+            cameraX: 0,
+            screenShakeS: 0,
+            worldTimeS: 0,
+            bgBuildings: [],
+            midBuildings: [],
+            platforms: [],
+            enemies: [],
+            objectives: [],
+            hazards: [],
+            batarangs: [],
+            enemyProjectiles: [],
+            particles: [],
+            floatingTexts: [],
+            boss: null,
+            weatherParticles: []
+        };
+
+        function getBottomOffset() {
+            if (width < 768) return gameState.theaterMode ? 76 : 16;
+            return gameState.theaterMode ? 128 : 24;
+        }
+
+        function applyLayoutOffsets() {
+            const touchBar = document.getElementById('touchControls');
+            const theaterLabel = document.getElementById('theaterLabel');
+            const bottomPx = getBottomOffset();
+            if (touchBar) {
+                touchBar.style.bottom = `${bottomPx}px`;
+            }
+            if (theaterLabel) {
+                theaterLabel.textContent = gameState.theaterMode ? 'THEATER: ON' : 'THEATER: OFF';
+            }
+        }
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            applyLayoutOffsets();
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // --- 4. PLAYER (BATMAN) ENTITY ---
+        const batman = {
+            x: 140,
+            y: 250,
+            vx: 0,
+            vy: 0,
+            width: 34,
+            height: 52,
+            facing: 1,
+            grounded: false,
+            jumpsUsed: 0,
+            gliding: false,
+            hp: 5,
+            maxHp: 5,
+            invulnTimerS: 0,
+            throwCooldownS: 0,
+            dropThroughTimerS: 0,
+            capePoints: [],
+            walkCycleS: 0
+        };
+
+        for (let i = 0; i < 6; i++) {
+            batman.capePoints.push({ x: batman.x, y: batman.y });
+        }
+
+        function getEquippedArmor() {
+            return ARMORS.find(a => a.id === gameState.equippedArmorId) || ARMORS[0];
+        }
+
+        // --- 5. MULTI-TOUCH & KEYBOARD INPUT HANDLING ---
+        const keys = {
+            left: false,
+            right: false,
+            jump: false,
+            jumpPressed: false,
+            down: false
+        };
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+                if (!keys.jump) keys.jumpPressed = true;
+                keys.jump = true;
+            }
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                keys.down = true;
+                batman.dropThroughTimerS = 0.24;
+            }
+            if (e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyZ') {
+                e.preventDefault();
+                throwBatarang();
+            }
+            if (e.code === 'KeyE' || e.code === 'ShiftLeft') {
+                triggerOverdrive();
+            }
+            if (e.code === 'KeyF') {
+                toggleTheaterMode();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+                keys.jump = false;
+                batman.gliding = false;
+            }
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+        });
+
+        function bindMultiTouchButton(id, onDown, onUp) {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            const activePointers = new Set();
+
+            btn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                btn.setPointerCapture(e.pointerId);
+                activePointers.add(e.pointerId);
+                btn.classList.add('active');
+                onDown();
+            });
+
+            const release = (e) => {
+                e.preventDefault();
+                activePointers.delete(e.pointerId);
+                if (activePointers.size === 0) {
+                    btn.classList.remove('active');
+                    if (onUp) onUp();
+                }
+            };
+
+            btn.addEventListener('pointerup', release);
+            btn.addEventListener('pointercancel', release);
+        }
+
+        bindMultiTouchButton('btnLeft', () => { keys.left = true; }, () => { keys.left = false; });
+        bindMultiTouchButton('btnRight', () => { keys.right = true; }, () => { keys.right = false; });
+        bindMultiTouchButton('btnJump', () => {
+            if (!keys.jump) keys.jumpPressed = true;
+            keys.jump = true;
+        }, () => {
+            keys.jump = false;
+            batman.gliding = false;
+        });
+        bindMultiTouchButton('btnDrop', () => {
+            keys.down = true;
+            batman.dropThroughTimerS = 0.24;
+        }, () => {
+            keys.down = false;
+        });
+        bindMultiTouchButton('btnThrow', () => {
+            throwBatarang();
+        });
+        bindMultiTouchButton('btnOverdrive', () => {
+            triggerOverdrive();
+        });
+
+        function toggleTheaterMode() {
+            gameState.theaterMode = !gameState.theaterMode;
+            applyLayoutOffsets();
+            if (gameState.status === 'PLAYING') {
+                const savedScore = gameState.score;
+                const savedObjStates = gameState.objectives.map(o => o.active);
+                const savedBossHp = gameState.boss ? gameState.boss.hp : null;
+                const wasSummoned = gameState.bossSummoned;
+                loadCity(gameState.cityIndex, gameState.mode === 'BOSS_RUSH');
+                gameState.score = savedScore;
+                gameState.bossSummoned = wasSummoned;
+                gameState.objectives.forEach((o, idx) => {
+                    if (savedObjStates[idx] !== undefined) o.active = savedObjStates[idx];
+                });
+                if (gameState.boss && savedBossHp !== null) {
+                    gameState.boss.hp = savedBossHp;
+                }
+                updateHUD();
+            }
+        }
+
+        // --- 6. WORLD & CITY LEVEL GENERATOR ---
+        function generateSkyline(cityIndex = 0) {
+            gameState.bgBuildings = [];
+            gameState.midBuildings = [];
+            for (let x = -100; x < WORLD_WIDTH + 400; x += 95) {
+                gameState.bgBuildings.push({
+                    x,
+                    w: 75 + Math.random() * 45,
+                    h: 190 + Math.random() * 240,
+                    spire: cityIndex === 0 ? Math.random() > 0.6 : (cityIndex === 1 && Math.random() > 0.5),
+                    dome: cityIndex === 1 && Math.random() > 0.72
+                });
+            }
+            for (let x = -100; x < WORLD_WIDTH + 400; x += 140) {
+                gameState.midBuildings.push({
+                    x,
+                    w: 110 + Math.random() * 60,
+                    h: 130 + Math.random() * 180
+                });
+            }
+
+            gameState.weatherParticles = [];
+            for (let i = 0; i < 85; i++) {
+                gameState.weatherParticles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    len: 10 + Math.random() * 14,
+                    speedPxS: 360 + Math.random() * 340
+                });
+            }
+        }
+
+        function loadCity(cityIndex, isBossRush = false) {
+            gameState.cityIndex = cityIndex;
+            gameState.mode = isBossRush ? 'BOSS_RUSH' : 'CAMPAIGN';
+            gameState.bossSummoned = isBossRush;
+            const armor = getEquippedArmor();
+            const mult = gameState.nightmareMode ? 1.35 : 1.0;
+
+            generateSkyline(cityIndex);
+
+            gameState.platforms = [];
+            gameState.enemies = [];
+            gameState.objectives = [];
+            gameState.hazards = [];
+            gameState.batarangs = [];
+            gameState.enemyProjectiles = [];
+            gameState.particles = [];
+            gameState.floatingTexts = [];
+            gameState.boss = null;
+
+            const groundY = height - getBottomOffset() - 48;
+
+            batman.maxHp = armor.maxHp;
+            batman.hp = armor.maxHp;
+            batman.x = 130;
+            batman.y = groundY - 120;
+            batman.vx = 0;
+            batman.vy = 0;
+            batman.facing = 1;
+            batman.gliding = false;
+            batman.jumpsUsed = 0;
+            gameState.cameraX = 0;
+
+            if (isBossRush) {
+                const arenaW = Math.max(width, 1100);
+                gameState.platforms.push(
+                    { x: 0, y: groundY - 25, w: arenaW + 300, h: 400, type: 'building' },
+                    { x: 140, y: groundY - 135, w: 200, h: 16, type: 'ledge' },
+                    { x: 450, y: groundY - 195, w: 220, h: 16, type: 'ledge' },
+                    { x: 780, y: groundY - 135, w: 200, h: 16, type: 'ledge' }
+                );
+                spawnCityBoss(cityIndex, 560, groundY - 250, groundY, mult);
+                updateHUD();
+                return;
+            }
+
+            const roofs = [
+                { x: 0, y: groundY - 40, w: 460, h: 400, type: 'building' },
+                { x: 520, y: groundY - 95, w: 380, h: 450, type: 'building' },
+                { x: 600, y: groundY - 195, w: 180, h: 16, type: 'ledge' },
+                { x: 960, y: groundY - 55, w: 440, h: 400, type: 'building' },
+                { x: 1080, y: groundY - 165, w: 200, h: 16, type: 'ledge' },
+                { x: 1470, y: groundY - 115, w: 420, h: 460, type: 'building' },
+                { x: 1960, y: groundY - 70, w: 940, h: 420, type: 'building' },
+                { x: 2100, y: groundY - 180, w: 200, h: 16, type: 'ledge' },
+                { x: 2480, y: groundY - 180, w: 200, h: 16, type: 'ledge' }
+            ];
+            gameState.platforms.push(...roofs);
+
+            const city = CITIES[cityIndex];
+            gameState.objectives.push(
+                { x: 730, y: groundY - 95, type: city.objectiveType, active: true, pulseS: 0 },
+                { x: 1200, y: groundY - 165, type: city.objectiveType, active: true, pulseS: 1.5 },
+                { x: 1720, y: groundY - 115, type: city.objectiveType, active: true, pulseS: 3.0 }
+            );
+
+            if (cityIndex === 1) {
+                gameState.hazards.push(
+                    { x: 840, y: groundY - 95, h: 75, type: 'LASER', timerS: 0 },
+                    { x: 1580, y: groundY - 115, h: 75, type: 'LASER', timerS: 1.4 }
+                );
+            } else if (cityIndex === 2) {
+                gameState.hazards.push(
+                    { x: 830, y: groundY - 135, r: 40, type: 'GAS', phaseS: 0 },
+                    { x: 1600, y: groundY - 155, r: 42, type: 'GAS', phaseS: 2 }
+                );
+            }
+
+            const enemyHp = gameState.nightmareMode ? 3 : 2;
+            gameState.enemies.push(
+                { x: 640, y: groundY - 141, vxPxS: 115 * mult, minX: 540, maxX: 860, hp: enemyHp, type: 'GOON', facing: 1, hitFlashS: 0 },
+                { x: 1120, y: groundY - 101, vxPxS: -130 * mult, minX: 980, maxX: 1360, hp: enemyHp, type: 'GOON', facing: -1, hitFlashS: 0 },
+                { x: 1350, y: groundY - 225, vxPxS: 155 * mult, minX: 1150, maxX: 1650, hp: 1, type: 'DRONE', facing: 1, baseY: groundY - 225, phaseS: 0, hitFlashS: 0 },
+                { x: 1620, y: groundY - 161, vxPxS: 135 * mult, minX: 1490, maxX: 1850, hp: enemyHp, type: 'GOON', facing: 1, hitFlashS: 0 }
+            );
+
+            spawnCityBoss(cityIndex, 2420, groundY - 245, groundY, mult);
+            updateHUD();
+        }
+
+        function spawnCityBoss(cityIndex, centerX, centerY, groundY, mult) {
+            const baseHp = gameState.nightmareMode ? 22 : 14;
+            // Wide, sweeping large oval flight path
+            const ovalRadiusX = Math.min(390, Math.max(260, width * 0.34));
+            const ovalRadiusY = Math.min(135, Math.max(85, (groundY - 110) * 0.34));
+            gameState.boss = {
+                cityIndex,
+                x: centerX,
+                y: centerY,
+                centerX,
+                centerY: Math.max(135, centerY),
+                ovalRadiusX,
+                ovalRadiusY,
+                orbitAngle: 0,
+                orbitSpeedRadS: 1.55 * mult, // Fast, brisk oval sweep
+                hp: baseHp,
+                maxHp: baseHp,
+                attackTimerS: 1.05,
+                hitFlashS: 0
+            };
+        }
+
+        // --- 7. COMBAT, ARMOR PERKS & OVERDRIVE ULTIMATE ---
+        function throwBatarang() {
+            if (gameState.status !== 'PLAYING') return;
+            if (batman.throwCooldownS > 0) return;
+
+            const armor = getEquippedArmor();
+            batman.throwCooldownS = armor.fireCooldownS;
+            audio.playBatarang();
+
+            const baseX = batman.x + batman.facing * 20;
+            const baseY = batman.y + 18;
+            const speedPxS = armor.batarangStyle === 'RAPID' ? 1050 : 920;
+
+            if (armor.batarangStyle === 'TRIPLE') {
+                [-140, 0, 140].forEach(vyPxS => {
+                    gameState.batarangs.push({
+                        x: baseX, y: baseY, vxPxS: batman.facing * speedPxS, vyPxS, angle: 0, lifeS: 0.9, damage: 1, piercing: false, color: armor.accentColor
+                    });
+                });
+            } else if (armor.batarangStyle === 'HEAVY') {
+                gameState.batarangs.push({
+                    x: baseX, y: baseY, vxPxS: batman.facing * 840, vyPxS: 0, angle: 0, lifeS: 1.0, damage: 2, piercing: true, color: armor.accentColor
+                });
+            } else if (armor.batarangStyle === 'RAPID') {
+                gameState.batarangs.push({
+                    x: baseX, y: baseY, vxPxS: batman.facing * speedPxS, vyPxS: -12, angle: 0, lifeS: 0.92, damage: 1, piercing: false, color: armor.accentColor
+                });
+            } else {
+                gameState.batarangs.push({
+                    x: baseX, y: baseY, vxPxS: batman.facing * speedPxS, vyPxS: -18, angle: 0, lifeS: 0.92, damage: 1, piercing: false, color: '#facc15'
+                });
+            }
+        }
+
+        function triggerOverdrive() {
+            if (gameState.status !== 'PLAYING' || gameState.overdriveCharge < 100) return;
+            gameState.overdriveCharge = 0;
+            gameState.screenShakeS = 0.35;
+            audio.playOverdrive();
+
+            const armor = getEquippedArmor();
+            addFloatingText(batman.x, batman.y - 30, '⚡ BAT-SWARM OVERDRIVE!', '#38bdf8');
+            spawnParticles(batman.x, batman.y + 20, armor.accentColor, 40, 480);
+
+            for (let i = gameState.enemies.length - 1; i >= 0; i--) {
+                const en = gameState.enemies[i];
+                if (Math.abs(en.x - batman.x) < 650) {
+                    spawnParticles(en.x, en.y + 20, '#38bdf8', 18, 300);
+                    addScore(200, en.x, en.y, 'OVERDRIVE KO!');
+                    gameState.enemies.splice(i, 1);
+                }
+            }
+
+            if (gameState.boss && Math.abs(gameState.boss.x - batman.x) < 750) {
+                gameState.boss.hp = Math.max(1, gameState.boss.hp - 5);
+                gameState.boss.hitFlashS = 0.24;
+                spawnParticles(gameState.boss.x, gameState.boss.y, '#38bdf8', 30, 360);
+                addScore(400, gameState.boss.x, gameState.boss.y - 30, 'ORBITAL HIT!');
+            }
+
+            updateHUD();
+        }
+
+        function spawnParticles(x, y, color, count = 12, speedPxS = 240) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = (0.3 + Math.random() * 0.7) * speedPxS;
+                const maxLifeS = 0.4 + Math.random() * 0.25;
+                gameState.particles.push({
+                    x, y,
+                    vxPxS: Math.cos(ang) * spd,
+                    vyPxS: Math.sin(ang) * spd - 60,
+                    size: 2 + Math.random() * 4,
+                    color,
+                    lifeS: maxLifeS,
+                    maxLifeS
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color = '#facc15') {
+            gameState.floatingTexts.push({ x, y, text, color, lifeS: 1.0 });
+        }
+
+        function addScore(points, x, y, label = null) {
+            const mult = gameState.nightmareMode ? 2 : 1;
+            const gained = points * gameState.combo * mult;
+            gameState.score += gained;
+            gameState.combo = Math.min(5, gameState.combo + 1);
+            gameState.comboTimerS = 3.2;
+            gameState.overdriveCharge = Math.min(100, gameState.overdriveCharge + 18);
+            addFloatingText(x, y, label ? `${label} +${gained}` : `+${gained}`, '#facc15');
+            updateHUD();
+        }
+
+        function damageBatman(sourceX) {
+            if (batman.invulnTimerS > 0 || gameState.status !== 'PLAYING') return;
+            batman.hp -= 1;
+            batman.invulnTimerS = 1.15;
+            batman.vy = -460;
+            batman.vx = batman.x < sourceX ? -360 : 360;
+            gameState.combo = 1;
+            gameState.screenShakeS = 0.22;
+            audio.playDamage();
+            spawnParticles(batman.x, batman.y + 24, '#ef4444', 16, 300);
+            addFloatingText(batman.x, batman.y - 10, 'ARMOR HIT!', '#ef4444');
+            updateHUD();
+
+            if (batman.hp <= 0) {
+                triggerGameOver();
+            }
+        }
+
+        // --- 8. DELTA-TIME (dt in seconds) GAME UPDATE LOOP ---
+        function update(dt) {
+            if (gameState.status !== 'PLAYING') return;
+
+            gameState.worldTimeS += dt;
+            const city = CITIES[gameState.cityIndex];
+            const armor = getEquippedArmor();
+
+            if (batman.throwCooldownS > 0) batman.throwCooldownS = Math.max(0, batman.throwCooldownS - dt);
+            if (batman.invulnTimerS > 0) batman.invulnTimerS = Math.max(0, batman.invulnTimerS - dt);
+            if (batman.dropThroughTimerS > 0) batman.dropThroughTimerS = Math.max(0, batman.dropThroughTimerS - dt);
+            if (gameState.screenShakeS > 0) gameState.screenShakeS = Math.max(0, gameState.screenShakeS - dt);
+
+            if (gameState.comboTimerS > 0) {
+                gameState.comboTimerS = Math.max(0, gameState.comboTimerS - dt);
+                if (gameState.comboTimerS === 0) gameState.combo = 1;
+            }
+
+            // Horizontal Movement (px/sec * dt)
+            // Keep left-right input mutually exclusive and clean so moving left never drifts right
+            const moveDir = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
+            if (moveDir !== 0) {
+                batman.vx = moveDir * armor.speedPxS;
+                batman.facing = moveDir;
+                batman.walkCycleS += dt * 15;
+            } else {
+                // Crisp stop when no directional key/button is held (avoids multi-frame drift)
+                batman.vx = 0;
+            }
+
+            // Jump, Double-Jump & Bat-Cape Glide
+            if (keys.jumpPressed) {
+                keys.jumpPressed = false;
+                if (batman.grounded) {
+                    batman.vy = -JUMP_IMPULSE_PX_S;
+                    batman.grounded = false;
+                    batman.jumpsUsed = 1;
+                    audio.playJump(false);
+                    spawnParticles(batman.x, batman.y + batman.height, '#94a3b8', 6, 150);
+                } else if (batman.jumpsUsed < armor.maxJumps) {
+                    batman.vy = -DOUBLE_JUMP_IMPULSE_PX_S;
+                    batman.jumpsUsed++;
+                    batman.gliding = false;
+                    audio.playJump(false);
+                    spawnParticles(batman.x, batman.y + batman.height, armor.accentColor, 10, 210);
+                    addFloatingText(batman.x, batman.y, 'SONAR BOOST!', armor.accentColor);
+                } else if (batman.vy > 70 && !batman.gliding) {
+                    batman.gliding = true;
+                    audio.playJump(true);
+                }
+            }
+
+            if (keys.jump && !batman.grounded && batman.vy > 70) {
+                batman.gliding = true;
+            } else if (!keys.jump) {
+                batman.gliding = false;
+            }
+
+            const activeGravity = batman.gliding ? GLIDE_GRAVITY_PX_S2 : GRAVITY_PX_S2;
+            batman.vy += activeGravity * dt;
+            if (batman.gliding && batman.vy > GLIDE_MAX_FALL_PX_S) batman.vy = GLIDE_MAX_FALL_PX_S;
+            if (batman.vy > MAX_FALL_SPEED_PX_S) batman.vy = MAX_FALL_SPEED_PX_S;
+
+            const prevBottom = batman.y + batman.height;
+            batman.x += batman.vx * dt;
+            batman.y += batman.vy * dt;
+
+            // Clamp Batman strictly within the active visible camera view and world bounds
+            const maxWorldX = gameState.mode === 'BOSS_RUSH' ? Math.max(width - 40, 1050) : WORLD_WIDTH - 40;
+            const minVisibleX = gameState.cameraX + 28;
+            const maxVisibleX = Math.min(maxWorldX, gameState.cameraX + width - 28);
+            if (batman.x < Math.max(30, minVisibleX)) {
+                batman.x = Math.max(30, minVisibleX);
+                if (batman.vx < 0) batman.vx = 0;
+            }
+            if (batman.x > maxVisibleX) {
+                batman.x = maxVisibleX;
+                if (batman.vx > 0) batman.vx = 0;
+            }
+
+            // Platform Landing
+            batman.grounded = false;
+            for (const plat of gameState.platforms) {
+                const withinX = batman.x + 12 > plat.x && batman.x - 12 < plat.x + plat.w;
+                const canDrop = plat.type === 'ledge' && batman.dropThroughTimerS > 0;
+                if (!canDrop && withinX && batman.vy >= 0 && prevBottom <= plat.y + 14 && batman.y + batman.height >= plat.y) {
+                    batman.y = plat.y - batman.height;
+                    batman.vy = 0;
+                    batman.grounded = true;
+                    batman.gliding = false;
+                    batman.jumpsUsed = 0;
+                }
+            }
+
+            // Chasm Grapple Safety
+            if (batman.y > height + 40) {
+                damageBatman(batman.x);
+                batman.y = 110;
+                batman.vy = 0;
+            }
+
+            // Cape Physics Trail (anchored cleanly behind Batman's back without pulling Batman)
+            let leadX = batman.x - batman.facing * 10;
+            let leadY = batman.y + 14;
+            const capeLerp = 1 - Math.exp(-26 * dt);
+            for (let i = 0; i < batman.capePoints.length; i++) {
+                const pt = batman.capePoints[i];
+                const targetX = leadX - batman.facing * (batman.gliding ? 14 : 8);
+                const targetY = leadY + (batman.gliding ? -2 : 5) + Math.sin(gameState.worldTimeS * 10 + i) * 1.5;
+                pt.x += (targetX - pt.x) * capeLerp;
+                pt.y += (targetY - pt.y) * capeLerp;
+                leadX = pt.x;
+                leadY = pt.y;
+            }
+
+            // Camera Follow: Only scrolls forward as Batman advances past the forward threshold
+            // Never pulls backward or shifts Batman right when moving left or standing still
+            const maxCameraX = gameState.mode === 'BOSS_RUSH'
+                ? Math.max(0, 1100 - width)
+                : Math.max(0, WORLD_WIDTH - width);
+            const forwardThresholdX = gameState.cameraX + width * 0.42;
+            if (batman.x > forwardThresholdX) {
+                const desiredCamX = Math.min(maxCameraX, batman.x - width * 0.42);
+                if (desiredCamX > gameState.cameraX) {
+                    const camLerp = 1 - Math.exp(-9 * dt);
+                    gameState.cameraX = Math.min(maxCameraX, gameState.cameraX + (desiredCamX - gameState.cameraX) * camLerp);
+                }
+            }
+
+            // Batarangs Update
+            for (let i = gameState.batarangs.length - 1; i >= 0; i--) {
+                const b = gameState.batarangs[i];
+                b.x += b.vxPxS * dt;
+                b.y += b.vyPxS * dt;
+                b.angle += 27 * Math.sign(b.vxPxS) * dt;
+                b.lifeS -= dt;
+
+                let hit = false;
+
+                for (let j = gameState.enemies.length - 1; j >= 0; j--) {
+                    const en = gameState.enemies[j];
+                    if (Math.abs(b.x - en.x) < 28 && Math.abs(b.y - (en.y + 20)) < 30) {
+                        en.hp -= b.damage;
+                        en.hitFlashS = 0.14;
+                        if (!b.piercing) hit = true;
+                        audio.playHit();
+                        spawnParticles(b.x, b.y, b.color, 8, 180);
+                        if (en.hp <= 0) {
+                            spawnParticles(en.x, en.y + 20, '#a855f7', 16, 270);
+                            addScore(150, en.x, en.y, en.type === 'DRONE' ? 'DRONE DOWN!' : 'KO!');
+                            gameState.enemies.splice(j, 1);
+                        }
+                        if (hit) break;
+                    }
+                }
+
+                // Boss Hit Check
+                if (!hit && gameState.boss) {
+                    const boss = gameState.boss;
+                    if (Math.abs(b.x - boss.x) < 92 && Math.abs(b.y - boss.y) < 52) {
+                        boss.hp -= b.damage;
+                        boss.hitFlashS = 0.14;
+                        hit = true;
+                        audio.playHit();
+                        spawnParticles(b.x, b.y, b.color, 10, 240);
+                        addScore(100, b.x, b.y - 20);
+                        updateHUD();
+
+                        if (boss.hp <= 0) {
+                            audio.playExplosion();
+                            gameState.screenShakeS = 0.42;
+                            spawnParticles(boss.x, boss.y, '#facc15', 45, 480);
+                            spawnParticles(boss.x, boss.y, city.accent, 35, 420);
+                            addScore(1000, boss.x, boss.y, `${city.bossName.toUpperCase()} DEFEATED!`);
+                            gameState.boss = null;
+                            checkCityCompletion();
+                        }
+                    }
+                }
+
+                if (hit || b.lifeS <= 0) {
+                    gameState.batarangs.splice(i, 1);
+                }
+            }
+
+            // Enemies Update
+            for (const en of gameState.enemies) {
+                if (en.hitFlashS > 0) en.hitFlashS = Math.max(0, en.hitFlashS - dt);
+                en.x += en.vxPxS * dt;
+                if (en.x < en.minX) { en.x = en.minX; en.vxPxS = Math.abs(en.vxPxS); }
+                if (en.x > en.maxX) { en.x = en.maxX; en.vxPxS = -Math.abs(en.vxPxS); }
+                en.facing = Math.sign(en.vxPxS);
+
+                if (en.type === 'DRONE') {
+                    en.phaseS += 3.6 * dt;
+                    en.y = en.baseY + Math.sin(en.phaseS) * 18;
+                }
+
+                if (Math.abs(batman.x - en.x) < 28 && Math.abs((batman.y + 26) - (en.y + 22)) < 32) {
+                    damageBatman(en.x);
+                }
+            }
+
+            // Objectives Update (Bombs / Civilians / Weapon Crates)
+            for (const obj of gameState.objectives) {
+                obj.pulseS += 4.8 * dt;
+                if (!obj.active) continue;
+                if (Math.abs(batman.x - obj.x) < 42 && Math.abs((batman.y + 26) - (obj.y - 18)) < 46) {
+                    obj.active = false;
+                    audio.playDisarmOrRescue();
+                    const labelMap = { BOMBS: 'BOMB DISARMED!', CIVILIANS: 'CITIZEN SAVED!', CRATES: 'CACHE DESTROYED!' };
+                    spawnParticles(obj.x, obj.y - 18, city.accent, 22, 300);
+                    addScore(350, obj.x, obj.y - 30, labelMap[obj.type] || 'SECURED!');
+
+                    const allObjectivesDone = gameState.objectives.every(o => !o.active);
+                    if (allObjectivesDone && gameState.boss && !gameState.bossSummoned) {
+                        gameState.bossSummoned = true;
+                        audio.playBossAlert();
+                        gameState.screenShakeS = 0.25;
+                        gameState.boss.centerX = Math.min(WORLD_WIDTH - 240, Math.max(320, batman.x + 120));
+                        gameState.boss.centerY = Math.max(145, batman.y - 115);
+                        addFloatingText(batman.x, batman.y - 55, `⚠️ ${city.bossName.toUpperCase()} INCOMING!`, '#ef4444');
+                    }
+
+                    updateHUD();
+                    checkCityCompletion();
+                }
+            }
+
+            // Hazards Update
+            for (const haz of gameState.hazards) {
+                if (haz.type === 'GAS') {
+                    haz.phaseS += 3.0 * dt;
+                    if (Math.hypot(batman.x - haz.x, (batman.y + 26) - haz.y) < haz.r - 6) {
+                        damageBatman(haz.x);
+                    }
+                } else if (haz.type === 'LASER') {
+                    haz.timerS = (haz.timerS + dt) % 3.0;
+                    if (haz.timerS < 1.75 && Math.abs(batman.x - haz.x) < 16 && (batman.y + batman.height) > (haz.y - haz.h)) {
+                        damageBatman(haz.x);
+                    }
+                }
+            }
+
+            // City Boss Large Sweeping Oval Flight & Fast Attacks
+            if (gameState.boss) {
+                const boss = gameState.boss;
+                if (boss.hitFlashS > 0) boss.hitFlashS = Math.max(0, boss.hitFlashS - dt);
+
+                if (gameState.bossSummoned && gameState.mode !== 'BOSS_RUSH') {
+                    const desiredCenterX = Math.min(WORLD_WIDTH - 240, Math.max(260, batman.x + 80));
+                    const desiredCenterY = Math.max(140, Math.min(height - getBottomOffset() - 185, batman.y - 105));
+                    const followLerp = 1 - Math.exp(-3.2 * dt);
+                    boss.centerX += (desiredCenterX - boss.centerX) * followLerp;
+                    boss.centerY += (desiredCenterY - boss.centerY) * followLerp;
+                }
+
+                boss.orbitAngle += boss.orbitSpeedRadS * dt;
+                boss.x = boss.centerX + Math.cos(boss.orbitAngle) * boss.ovalRadiusX;
+                boss.y = boss.centerY + Math.sin(boss.orbitAngle) * boss.ovalRadiusY;
+
+                boss.attackTimerS -= dt;
+                if (boss.attackTimerS <= 0 && Math.abs(batman.x - boss.x) < 860) {
+                    // Faster ball volley cadence (even faster in Nightmare+ mode)
+                    boss.attackTimerS = gameState.nightmareMode ? 0.42 : 0.62;
+                    const dx = (batman.x - boss.x) * 1.25;
+                    gameState.enemyProjectiles.push({
+                        x: boss.x,
+                        y: boss.y + 40,
+                        vxPxS: Math.max(-440, Math.min(440, dx)),
+                        vyPxS: 270,
+                        lifeS: 2.8,
+                        color: city.accent
+                    });
+                }
+            }
+
+            // Boss Projectiles
+            for (let i = gameState.enemyProjectiles.length - 1; i >= 0; i--) {
+                const p = gameState.enemyProjectiles[i];
+                p.x += p.vxPxS * dt;
+                p.y += p.vyPxS * dt;
+                p.vyPxS += 340 * dt;
+                p.lifeS -= dt;
+
+                if (Math.hypot(batman.x - p.x, (batman.y + 26) - p.y) < 28) {
+                    damageBatman(p.x);
+                    spawnParticles(p.x, p.y, p.color, 14, 240);
+                    gameState.enemyProjectiles.splice(i, 1);
+                    continue;
+                }
+
+                let hitFloor = false;
+                for (const plat of gameState.platforms) {
+                    if (p.x > plat.x && p.x < plat.x + plat.w && p.y >= plat.y && p.y <= plat.y + 20) {
+                        hitFloor = true;
+                        break;
+                    }
+                }
+                if (hitFloor || p.lifeS <= 0) {
+                    spawnParticles(p.x, p.y, p.color, 10, 180);
+                    gameState.enemyProjectiles.splice(i, 1);
+                }
+            }
+
+            // Particles & Floating Text
+            for (let i = gameState.particles.length - 1; i >= 0; i--) {
+                const pt = gameState.particles[i];
+                pt.x += pt.vxPxS * dt;
+                pt.y += pt.vyPxS * dt;
+                pt.vyPxS += 290 * dt;
+                pt.lifeS -= dt;
+                if (pt.lifeS <= 0) gameState.particles.splice(i, 1);
+            }
+
+            for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = gameState.floatingTexts[i];
+                ft.y -= 54 * dt;
+                ft.lifeS -= dt;
+                if (ft.lifeS <= 0) gameState.floatingTexts.splice(i, 1);
+            }
+
+            for (const r of gameState.weatherParticles) {
+                r.x -= (city.weather === 'RAIN' ? 132 : 48) * dt;
+                r.y += (city.weather === 'RAIN' ? r.speedPxS : -r.speedPxS * 0.35) * dt;
+                if (r.y > height) { r.y = -20; r.x = Math.random() * width; }
+                if (r.y < -20) { r.y = height + 10; r.x = Math.random() * width; }
+                if (r.x < 0) r.x += width;
+            }
+        }
+
+        function checkCityCompletion() {
+            if (gameState.status !== 'PLAYING') return;
+            const objectivesDone = gameState.objectives.every(o => !o.active);
+            const bossDefeated = gameState.boss === null;
+
+            if (objectivesDone && bossDefeated) {
+                setTimeout(() => completeCurrentCity(), 650);
+            }
+        }
+
+        // --- 9. NEO-NOIR VECTOR RENDERING FOR ALL 3 CITIES ---
+        function draw() {
+            const city = CITIES[gameState.cityIndex];
+            const armor = getEquippedArmor();
+
+            ctx.save();
+            if (gameState.screenShakeS > 0) {
+                const mag = gameState.screenShakeS * 48;
+                ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            }
+
+            // 1. Distinct City Sky Gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+            skyGrad.addColorStop(0, city.skyTop);
+            skyGrad.addColorStop(1, city.skyBottom);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // 2. City Emblem / Sun / Bat-Signal in Sky
+            const orbX = width * 0.78;
+            const orbY = height * 0.24;
+            const glow = ctx.createRadialGradient(orbX, orbY, 10, orbX, orbY, 130);
+            glow.addColorStop(0, city.index === 1 ? 'rgba(251, 191, 36, 0.45)' : 'rgba(250, 204, 21, 0.32)');
+            glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(orbX, orbY, 130, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = city.index === 1 ? 'rgba(253, 224, 71, 0.85)' : (city.index === 2 ? 'rgba(110, 231, 183, 0.75)' : 'rgba(254, 240, 138, 0.85)');
+            ctx.beginPath();
+            ctx.arc(orbX, orbY, 42, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (city.index === 0) {
+                ctx.save();
+                ctx.translate(orbX, orbY);
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.moveTo(0, -14); ctx.lineTo(-5, -22); ctx.lineTo(-9, -11); ctx.lineTo(-30, -18);
+                ctx.quadraticCurveTo(-22, 2, -14, 4); ctx.lineTo(-6, 14); ctx.lineTo(0, 8);
+                ctx.lineTo(6, 14); ctx.lineTo(14, 4); ctx.quadraticCurveTo(22, 2, 30, -18);
+                ctx.lineTo(9, -11); ctx.lineTo(5, -22); ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 3. Parallax Far Skyline
+            ctx.fillStyle = city.index === 1 ? '#1e1633' : (city.index === 2 ? '#031c1a' : '#070c1a');
+            for (const b of gameState.bgBuildings) {
+                const bx = b.x - gameState.cameraX * 0.25;
+                if (bx + b.w < -50 || bx > width + 50) continue;
+                ctx.fillRect(bx, height - b.h, b.w, b.h);
+                if (b.dome) {
+                    ctx.beginPath();
+                    ctx.arc(bx + b.w / 2, height - b.h, b.w * 0.35, Math.PI, 0);
+                    ctx.fill();
+                } else if (b.spire) {
+                    ctx.beginPath();
+                    ctx.moveTo(bx + b.w * 0.4, height - b.h);
+                    ctx.lineTo(bx + b.w * 0.5, height - b.h - 42);
+                    ctx.lineTo(bx + b.w * 0.6, height - b.h);
+                    ctx.fill();
+                }
+            }
+
+            // 4. Parallax Mid Skyline
+            for (const b of gameState.midBuildings) {
+                const bx = b.x - gameState.cameraX * 0.5;
+                if (bx + b.w < -50 || bx > width + 50) continue;
+                ctx.fillStyle = city.index === 1 ? '#291d42' : (city.index === 2 ? '#052925' : '#0b1326');
+                ctx.fillRect(bx, height - b.h, b.w, b.h);
+
+                ctx.fillStyle = city.windowColor;
+                for (let wy = height - b.h + 18; wy < height - 40; wy += 24) {
+                    for (let wx = bx + 14; wx < bx + b.w - 18; wx += 22) {
+                        if ((Math.floor(wx + wy) % 3) === 0) {
+                            ctx.fillRect(wx, wy, 8, 12);
+                        }
+                    }
+                }
+            }
+
+            // --- WORLD CAMERA SPACE ---
+            ctx.save();
+            ctx.translate(-gameState.cameraX, 0);
+
+            // 5. Foreground Rooftops
+            for (const plat of gameState.platforms) {
+                if (plat.type === 'building') {
+                    const bGrad = ctx.createLinearGradient(0, plat.y, 0, height);
+                    bGrad.addColorStop(0, city.index === 1 ? '#2e2249' : (city.index === 2 ? '#08332e' : '#131d36'));
+                    bGrad.addColorStop(1, '#060a14');
+                    ctx.fillStyle = bGrad;
+                    ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+                    ctx.fillStyle = city.accent;
+                    ctx.fillRect(plat.x, plat.y, plat.w, 4);
+                } else {
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+                    ctx.fillStyle = city.accent;
+                    ctx.fillRect(plat.x, plat.y, plat.w, 3);
+                }
+            }
+
+            // 6. Hazards
+            for (const haz of gameState.hazards) {
+                if (haz.type === 'GAS') {
+                    const pulseR = haz.r + Math.sin(haz.phaseS) * 5;
+                    const gasGrad = ctx.createRadialGradient(haz.x, haz.y, 6, haz.x, haz.y, pulseR);
+                    gasGrad.addColorStop(0, 'rgba(34, 197, 94, 0.85)');
+                    gasGrad.addColorStop(1, 'rgba(34, 197, 94, 0)');
+                    ctx.fillStyle = gasGrad;
+                    ctx.beginPath();
+                    ctx.arc(haz.x, haz.y, pulseR, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (haz.type === 'LASER') {
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.fillRect(haz.x - 12, haz.y - 8, 24, 8);
+                    if (haz.timerS < 1.75) {
+                        ctx.strokeStyle = '#38bdf8';
+                        ctx.lineWidth = 5;
+                        ctx.beginPath();
+                        ctx.moveTo(haz.x, haz.y - 8);
+                        ctx.lineTo(haz.x, haz.y - haz.h);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // 7. Objectives
+            for (const obj of gameState.objectives) {
+                if (!obj.active) continue;
+                const bob = Math.sin(obj.pulseS) * 4;
+
+                ctx.strokeStyle = city.accent;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(obj.x, obj.y - 18, 22 + bob, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = city.accent;
+                ctx.font = 'bold 11px Chakra Petch';
+                ctx.textAlign = 'center';
+                const tag = obj.type === 'BOMBS' ? 'DISARM' : (obj.type === 'CIVILIANS' ? 'RESCUE' : 'SMASH');
+                ctx.fillText(tag, obj.x, obj.y - 45 + bob);
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.arc(obj.x, obj.y - 18, 11, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 8. Enemies
+            for (const en of gameState.enemies) {
+                ctx.save();
+                ctx.translate(en.x, en.y);
+                if (en.hitFlashS > 0) ctx.filter = 'brightness(2.5)';
+
+                if (en.type === 'GOON') {
+                    ctx.fillStyle = city.index === 1 ? '#0284c7' : (city.index === 2 ? '#059669' : '#7e22ce');
+                    ctx.fillRect(-12, 12, 24, 34);
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.beginPath();
+                    ctx.arc(0, 6, 9, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = '#1e293b';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 16, 20, 11, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = city.accent;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // 9. City Boss
+            if (gameState.boss) {
+                const boss = gameState.boss;
+                ctx.save();
+                ctx.translate(boss.x, boss.y);
+                if (boss.hitFlashS > 0) ctx.filter = 'brightness(2.2)';
+
+                ctx.fillStyle = city.index === 1 ? '#0369a1' : (city.index === 2 ? '#065f46' : '#6b21a8');
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 92, 42, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = city.accent;
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 11px Chakra Petch';
+                ctx.textAlign = 'center';
+                ctx.fillText(city.bossName.toUpperCase(), 0, -72);
+
+                const hpRatio = Math.max(0, boss.hp / boss.maxHp);
+                ctx.fillStyle = '#090d16';
+                ctx.fillRect(-60, -64, 120, 10);
+                ctx.fillStyle = city.accent;
+                ctx.fillRect(-58, -62, 116 * hpRatio, 6);
+
+                ctx.restore();
+            }
+
+            // 10. Boss Projectiles
+            for (const p of gameState.enemyProjectiles) {
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 11. Draw Batman with Equipped Armor Palette
+            drawBatman(armor);
+
+            // 12. Batarangs
+            for (const b of gameState.batarangs) {
+                ctx.save();
+                ctx.translate(b.x, b.y);
+                ctx.rotate(b.angle);
+                ctx.fillStyle = b.color;
+                ctx.beginPath();
+                ctx.moveTo(0, -5); ctx.lineTo(14, -9); ctx.lineTo(8, 0); ctx.lineTo(14, 9);
+                ctx.lineTo(0, 4); ctx.lineTo(-14, 9); ctx.lineTo(-8, 0); ctx.lineTo(-14, -9);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 13. Particles & Floating Text
+            for (const pt of gameState.particles) {
+                ctx.globalAlpha = Math.max(0, pt.lifeS / pt.maxLifeS);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            for (const ft of gameState.floatingTexts) {
+                ctx.globalAlpha = Math.min(1, ft.lifeS / 0.35);
+                ctx.font = 'bold 15px Chakra Petch';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+
+            // 14. On-Screen Directional Beacon pointing to nearest Objective or Active Boss
+            if (gameState.status === 'PLAYING') {
+                drawObjectiveBeacon(city);
+            }
+
+            // 15. Weather Overlay
+            ctx.strokeStyle = city.index === 0 ? 'rgba(148, 163, 184, 0.16)' : (city.index === 1 ? 'rgba(251, 191, 36, 0.16)' : 'rgba(52, 211, 153, 0.16)');
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            for (const r of gameState.weatherParticles) {
+                ctx.moveTo(r.x, r.y);
+                ctx.lineTo(r.x - 2, r.y + (city.weather === 'RAIN' ? r.len : 4));
+            }
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawObjectiveBeacon(city) {
+            let targetX = null;
+            let label = '';
+
+            const nextObj = gameState.objectives.find(o => o.active);
+            if (nextObj) {
+                targetX = nextObj.x;
+                label = 'OBJECTIVE';
+            } else if (gameState.boss) {
+                targetX = gameState.boss.x;
+                label = 'SHOOT BOSS!';
+            }
+
+            if (targetX === null) return;
+            const screenX = targetX - gameState.cameraX;
+            if (screenX >= 40 && screenX <= width - 40) return;
+
+            const isRight = screenX > width - 40;
+            const badgeX = isRight ? width - 78 : 78;
+            const badgeY = Math.min(height * 0.45, 130);
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            ctx.strokeStyle = city.accent;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(badgeX - 58, badgeY - 16, 116, 32, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = city.accent;
+            ctx.font = 'bold 11px Chakra Petch';
+            ctx.textAlign = 'center';
+            ctx.fillText(isRight ? `${label} ➔` : `⬅ ${label}`, badgeX, badgeY + 4);
+            ctx.restore();
+        }
+
+        function drawBatman(armor) {
+            if (batman.invulnTimerS > 0 && Math.floor(batman.invulnTimerS * 15) % 2 === 0) return;
+
+            ctx.save();
+
+            // Flowing Bat-Cape
+            ctx.fillStyle = armor.capeColor;
+            ctx.strokeStyle = armor.accentColor;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(batman.x, batman.y + 12);
+            for (let i = 0; i < batman.capePoints.length; i++) {
+                ctx.lineTo(batman.capePoints[i].x, batman.capePoints[i].y);
+            }
+            const lastPt = batman.capePoints[batman.capePoints.length - 1];
+            ctx.lineTo(lastPt.x + batman.facing * 8, lastPt.y + 18);
+            ctx.lineTo(batman.x - batman.facing * 4, batman.y + 44);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Gliding Wings
+            if (batman.gliding) {
+                ctx.fillStyle = armor.capeColor;
+                ctx.beginPath();
+                ctx.moveTo(batman.x - 34, batman.y + 16);
+                ctx.quadraticCurveTo(batman.x, batman.y - 4, batman.x + 34, batman.y + 16);
+                ctx.lineTo(batman.x, batman.y + 26);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = armor.accentColor;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+
+            ctx.translate(batman.x, batman.y);
+
+            const stride = batman.grounded && Math.abs(batman.vx) > 24 ? Math.sin(batman.walkCycleS) * 6 : 0;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-9 + stride, 32, 7, 20);
+            ctx.fillRect(2 - stride, 32, 7, 20);
+
+            // Armored Torso
+            ctx.fillStyle = armor.primaryColor;
+            ctx.beginPath();
+            ctx.roundRect(-12, 12, 24, 22, 5);
+            ctx.fill();
+
+            // Utility Belt & Chest Emblem
+            ctx.fillStyle = armor.accentColor;
+            ctx.fillRect(-12, 29, 24, 4);
+            ctx.beginPath();
+            ctx.ellipse(batman.facing * 2, 19, 6, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cowl & Ears
+            ctx.fillStyle = '#090d16';
+            ctx.beginPath();
+            ctx.arc(0, 6, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-8, 2); ctx.lineTo(-9, -10); ctx.lineTo(-3, -1);
+            ctx.moveTo(8, 2); ctx.lineTo(9, -10); ctx.lineTo(3, -1);
+            ctx.fill();
+
+            // Glowing Eyes
+            ctx.fillStyle = armor.eyeColor;
+            ctx.beginPath();
+            ctx.moveTo(batman.facing * 3, 4);
+            ctx.lineTo(batman.facing * 9, 2);
+            ctx.lineTo(batman.facing * 8, 6);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // --- 10. HUD & WORLD MAP UI CONTROLLERS ---
+        function updateHUD() {
+            const city = CITIES[gameState.cityIndex];
+            const armor = getEquippedArmor();
+
+            document.getElementById('hudSuitName').textContent = armor.name.toUpperCase();
+            document.getElementById('nightmareTag').classList.toggle('hidden', !gameState.nightmareMode);
+
+            const hpContainer = document.getElementById('healthBars');
+            hpContainer.innerHTML = '';
+            for (let i = 0; i < batman.maxHp; i++) {
+                const bar = document.createElement('div');
+                bar.className = i < batman.hp
+                    ? 'w-4 sm:w-6 h-2 rounded-sm bg-yellow-400 shadow-[0_0_8px_#facc15]'
+                    : 'w-4 sm:w-6 h-2 rounded-sm bg-slate-800 border border-slate-700';
+                hpContainer.appendChild(bar);
+            }
+
+            const comboBadge = document.getElementById('comboBadge');
+            if (gameState.combo > 1) {
+                comboBadge.textContent = `${gameState.combo}x`;
+                comboBadge.classList.remove('hidden');
+            } else {
+                comboBadge.classList.add('hidden');
+            }
+
+            const odBtn = document.getElementById('btnOverdrive');
+            const odLabel = document.getElementById('overdriveLabel');
+            if (gameState.overdriveCharge >= 100) {
+                odBtn.classList.add('overdrive-ready');
+                odLabel.textContent = 'READY!';
+            } else {
+                odBtn.classList.remove('overdrive-ready');
+                odLabel.textContent = `${gameState.overdriveCharge}%`;
+            }
+
+            const done = gameState.objectives.filter(o => !o.active).length;
+            const bossAlive = gameState.boss ? 1 : 0;
+            const totalSteps = gameState.mode === 'BOSS_RUSH' ? 1 : city.totalTargets + 1;
+            const completedSteps = gameState.mode === 'BOSS_RUSH' ? (1 - bossAlive) : (done + (1 - bossAlive));
+            gameState.threatLevel = Math.max(0, Math.round(100 - (completedSteps / totalSteps) * 100));
+
+            document.getElementById('sectorTitleHud').textContent = gameState.mode === 'BOSS_RUSH'
+                ? `BOSS RUSH (${gameState.bossRushStage + 1}/3): ${city.name}`
+                : city.name;
+            document.getElementById('objectiveIcon').textContent = city.icon;
+
+            const objText = gameState.mode === 'BOSS_RUSH'
+                ? `Defeat ${city.bossName}`
+                : (done === city.totalTargets && bossAlive
+                    ? `DEFEAT ${city.bossName.toUpperCase()}!`
+                    : `${city.objectiveLabel}: ${done}/${city.totalTargets} • Boss: ${bossAlive ? 'ACTIVE' : 'DOWN'}`);
+            document.getElementById('objectiveText').textContent = objText;
+            document.getElementById('mobileCityTag').textContent = city.name.split(' ')[0];
+            document.getElementById('mobileObjectiveText').textContent = gameState.mode === 'BOSS_RUSH'
+                ? `Boss ${gameState.bossRushStage + 1}/3`
+                : (done === city.totalTargets && bossAlive ? 'SHOOT BOSS!' : `${done}/${city.totalTargets} • Boss ${bossAlive ? '1' : '0'}`);
+
+            document.getElementById('threatPercent').textContent = `THREAT ${gameState.threatLevel}%`;
+            document.getElementById('threatBar').style.width = `${gameState.threatLevel}%`;
+            document.getElementById('scoreDisplay').textContent = String(gameState.score).padStart(4, '0');
+        }
+
+        function openCityMap(canResume = false) {
+            gameState.status = 'MAP';
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('sectorModal').classList.add('hidden');
+            document.getElementById('endModal').classList.add('hidden');
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('touchControls').classList.add('hidden');
+
+            const closeBtn = document.getElementById('closeMapBtn');
+            closeBtn.classList.toggle('hidden', !canResume);
+
+            const savedCount = Object.values(gameState.savedCities).filter(Boolean).length;
+            document.getElementById('mapCitiesSaved').textContent = `${savedCount} / 3`;
+            document.getElementById('mapTotalScore').textContent = String(gameState.score).padStart(4, '0');
+
+            const endgameBanner = document.getElementById('endgameBanner');
+            if (savedCount === 3) {
+                endgameBanner.classList.remove('hidden');
+                const nmBtn = document.getElementById('toggleNightmareBtn');
+                nmBtn.textContent = gameState.nightmareMode ? 'NIGHTMARE+: ON' : 'NIGHTMARE+: OFF';
+            } else {
+                endgameBanner.classList.add('hidden');
+            }
+
+            const cityContainer = document.getElementById('cityCardsContainer');
+            cityContainer.innerHTML = '';
+            CITIES.forEach((city) => {
+                const isSaved = gameState.savedCities[city.id];
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-3.5 border transition flex flex-col justify-between ${
+                    isSaved ? 'bg-emerald-950/35 border-emerald-400/50' : 'bg-slate-900/90 border-slate-700 hover:border-yellow-400/60'
+                }`;
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-xs font-extrabold tracking-wider" style="color:${city.accent}">${city.name}</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                                isSaved ? 'bg-emerald-400/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
+                            }">${isSaved ? '✓ SAVED' : 'UNDER SIEGE'}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 mb-3 leading-snug">${city.desc}</p>
+                    </div>
+                    <button class="bat-btn w-full py-2 rounded-xl font-comic text-base tracking-wider uppercase">
+                        ${isSaved ? (gameState.nightmareMode ? 'PATROL (NIGHTMARE+)' : 'REPLAY PATROL') : 'DEPLOY TO CITY'}
+                    </button>
+                `;
+                card.querySelector('button').addEventListener('click', () => {
+                    deployToCity(city.index, false);
+                });
+                cityContainer.appendChild(card);
+            });
+
+            const armorContainer = document.getElementById('armorCardsContainer');
+            armorContainer.innerHTML = '';
+            ARMORS.forEach((armor) => {
+                const unlocked = gameState.unlockedArmors.includes(armor.id);
+                const equipped = gameState.equippedArmorId === armor.id;
+                const card = document.createElement('div');
+                card.className = `rounded-xl p-2.5 border text-left transition ${
+                    equipped ? 'bg-yellow-400/15 border-yellow-400' :
+                    unlocked ? 'bg-slate-900/90 border-slate-700 hover:border-sky-400 cursor-pointer' :
+                    'bg-slate-950/80 border-slate-800 opacity-60'
+                }`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-1 mb-0.5">
+                        <span class="text-[11px] font-bold text-white truncate">${armor.name}</span>
+                        <span class="text-[9px] font-extrabold px-1.5 py-0.2 rounded ${
+                            equipped ? 'bg-yellow-400 text-slate-950' : unlocked ? 'bg-sky-500/20 text-sky-300' : 'bg-slate-800 text-slate-400'
+                        }">${equipped ? 'EQUIPPED' : unlocked ? 'EQUIP' : 'LOCKED'}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-300 leading-tight">${unlocked ? armor.perkText : `🔒 ${armor.unlockHint}`}</div>
+                `;
+                if (unlocked && !equipped) {
+                    card.addEventListener('click', () => {
+                        gameState.equippedArmorId = armor.id;
+                        audio.playDisarmOrRescue();
+                        openCityMap(canResume);
+                    });
+                }
+                armorContainer.appendChild(card);
+            });
+
+            document.getElementById('cityMapModal').classList.remove('hidden');
+        }
+
+        function deployToCity(cityIndex, isBossRush = false) {
+            audio.init();
+            audio.startAmbientPulse();
+            applyLayoutOffsets();
+            document.getElementById('cityMapModal').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            document.getElementById('touchControls').classList.remove('hidden');
+
+            loadCity(cityIndex, isBossRush);
+            gameState.status = 'PLAYING';
+        }
+
+        function completeCurrentCity() {
+            if (gameState.status !== 'PLAYING') return;
+            const city = CITIES[gameState.cityIndex];
+            audio.playDisarmOrRescue();
+
+            if (gameState.mode === 'BOSS_RUSH') {
+                if (gameState.bossRushStage < 2) {
+                    gameState.bossRushStage++;
+                    addFloatingText(batman.x, batman.y - 30, 'NEXT BOSS INCOMING!', '#facc15');
+                    loadCity(gameState.bossRushStage, true);
+                    return;
+                } else {
+                    triggerWorldSavedModal(true);
+                    return;
+                }
+            }
+
+            const wasAlreadySaved = gameState.savedCities[city.id];
+            gameState.savedCities[city.id] = true;
+
+            const unlockedArmor = ARMORS.find(a => a.id === city.unlockArmorId);
+            if (unlockedArmor && !gameState.unlockedArmors.includes(unlockedArmor.id)) {
+                gameState.unlockedArmors.push(unlockedArmor.id);
+                gameState.equippedArmorId = unlockedArmor.id;
+            }
+
+            const allThreeSaved = Object.values(gameState.savedCities).every(Boolean);
+            if (allThreeSaved && !wasAlreadySaved) {
+                triggerWorldSavedModal(false);
+                return;
+            }
+
+            gameState.status = 'CITY_CLEAR';
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('touchControls').classList.add('hidden');
+            document.getElementById('modalTitle').textContent = `${city.name} SAVED!`;
+            document.getElementById('modalDesc').textContent = `${city.bossName} has been defeated and the city is secure!`;
+            document.getElementById('unlockedArmorName').textContent = unlockedArmor ? unlockedArmor.name.toUpperCase() : 'BAT-ARMOR';
+            document.getElementById('unlockedArmorPerk').textContent = unlockedArmor ? unlockedArmor.perkText : '';
+            document.getElementById('sectorModal').classList.remove('hidden');
+        }
+
+        function triggerWorldSavedModal(fromBossRush = false) {
+            gameState.status = 'WORLD_SAVED';
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('touchControls').classList.add('hidden');
+
+            document.getElementById('endBadge').textContent = fromBossRush ? 'BOSS RUSH CHAMPION' : 'ALL 3 CITIES LIBERATED • ALL 3 ARMORS UNLOCKED';
+            document.getElementById('endBadge').className = 'inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-emerald-400/20 text-emerald-300 border border-emerald-400/40 mb-2';
+            document.getElementById('endTitle').textContent = fromBossRush ? 'GAUNTLET CLEARED!' : 'WORLD SAVED!';
+            document.getElementById('endTitle').className = 'font-comic text-4xl sm:text-5xl text-yellow-400 mb-2 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]';
+            document.getElementById('endDesc').textContent = 'Gotham, Metropolis, and Blüdhaven are safe! Return to the Bat-Computer Map to try Nightmare+ Mode, Boss Rush, or switch between all 4 Bat-Armors.';
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('heroRank').textContent = 'JUSTICE KNIGHT';
+            document.getElementById('endModal').classList.remove('hidden');
+        }
+
+        function triggerGameOver() {
+            gameState.status = 'GAME_OVER';
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('touchControls').classList.add('hidden');
+
+            document.getElementById('endBadge').textContent = 'BAT-ARMOR CRITICAL';
+            document.getElementById('endBadge').className = 'inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/40 mb-2';
+            document.getElementById('endTitle').textContent = 'FALLEN KNIGHT';
+            document.getElementById('endTitle').className = 'font-comic text-4xl sm:text-5xl text-red-400 mb-2';
+            document.getElementById('endDesc').textContent = 'Alfred extracted you to the Batcave. Equip your best Bat-Armor on the World Map and redeploy!';
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('heroRank').textContent = 'VIGILANTE';
+            document.getElementById('endModal').classList.remove('hidden');
+        }
+
+        // UI Button Listeners
+        document.getElementById('startBtn').addEventListener('click', () => {
+            audio.init();
+            openCityMap(false);
+        });
+
+        document.getElementById('openMapHudBtn').addEventListener('click', () => {
+            openCityMap(true);
+        });
+
+        document.getElementById('closeMapBtn').addEventListener('click', () => {
+            document.getElementById('cityMapModal').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            document.getElementById('touchControls').classList.remove('hidden');
+            gameState.status = 'PLAYING';
+        });
+
+        document.getElementById('nextSectorBtn').addEventListener('click', () => {
+            openCityMap(false);
+        });
+
+        document.getElementById('replayBtn').addEventListener('click', () => {
+            openCityMap(false);
+        });
+
+        document.getElementById('toggleNightmareBtn').addEventListener('click', () => {
+            gameState.nightmareMode = !gameState.nightmareMode;
+            audio.playHit();
+            openCityMap(false);
+        });
+
+        document.getElementById('bossRushBtn').addEventListener('click', () => {
+            gameState.bossRushStage = 0;
+            deployToCity(0, true);
+        });
+
+        document.getElementById('theaterBtn').addEventListener('click', () => {
+            toggleTheaterMode();
+        });
+
+        document.getElementById('muteBtn').addEventListener('click', () => {
+            audio.init();
+            const isMuted = audio.toggleMute();
+            document.getElementById('soundOnIcon').classList.toggle('hidden', isMuted);
+            document.getElementById('soundOffIcon').classList.toggle('hidden', !isMuted);
+        });
+
+        // Delta-Time Main Animation Loop (dt in seconds, clamped to max 0.05s)
+        let lastTimestamp = null;
+        function gameLoop(timestamp) {
+            if (lastTimestamp === null) {
+                lastTimestamp = timestamp;
+            }
+            const rawDt = (timestamp - lastTimestamp) / 1000;
+            lastTimestamp = timestamp;
+            const dt = Math.min(0.05, Math.max(0, rawDt));
+
+            update(dt);
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            applyLayoutOffsets();
+            generateSkyline(0);
+            lastTimestamp = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
